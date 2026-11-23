@@ -42,6 +42,7 @@ const config = {
         alias: {
             'react/jsx-runtime$': path.resolve(__dirname, 'src/jsx_runtime.ts'),
             'react/jsx-dev-runtime$': path.resolve(__dirname, 'src/jsx_runtime.ts'),
+            manifest: path.resolve(__dirname, '../plugin.json')
         },
     },
     module: {
