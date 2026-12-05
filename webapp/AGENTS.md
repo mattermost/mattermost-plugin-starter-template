@@ -4,9 +4,9 @@ Adapted from the Mattermost webapp's `webapp/AGENTS.md` and `STYLE_GUIDE.md` so 
 
 ## Host-provided packages
 
-- React, ReactDOM, react-intl, Redux, react-redux, react-router-dom and prop-types are webpack `externals` from the host. Their versions in `package.json` are dev-only and must match the host for `min_server_version`, so React is 18 even though 12.0 runs 19. Never bundle a second copy or move them to `dependencies`.
-- JSX compiles through `src/jsx_runtime.ts` because 11.7 doesn't expose `window.ReactJSXRuntime`. Don't import `react/jsx-runtime` directly or remove the alias in `webpack.config.js`.
-- `@mattermost/shared/*` loads from the host via `window.loadSharedDependency` (see `webpack.config.js`). 11.7 only serves `components/emoji`; `components/button`, `components/shortcut_key`, `components/tooltip`, `utils/i18n` and `utils/user_agent` need 12.0. Add `@mattermost/shared` as a devDependency for types on first use.
+- React, ReactDOM, react-intl, Redux, react-redux, react-router-dom and prop-types are webpack `externals` from the host. Their versions in `package.json` are dev-only; this fork's 9.11.1 host ships React 17.0.2, `react-redux` 7 and `redux` 4, so don't use React 18+ APIs. The dev versions still reflect the upstream 11.7 baseline, so treat them as compile-time only. Never bundle a second copy or move them to `dependencies`.
+- JSX compiles through `src/jsx_runtime.ts` because neither 9.11.1 (React 17) nor 11.7 (React 18) exposes `window.ReactJSXRuntime`. Don't import `react/jsx-runtime` directly or remove the alias in `webpack.config.js`.
+- `@mattermost/shared/*` loads from the host via `window.loadSharedDependency` (see `webpack.config.js`). That host API does not exist on 9.11, so don't import `@mattermost/shared/*` in this fork. (Upstream 11.7 only serves `components/emoji`; the rest needs 12.0.)
 - Host APIs for plugins live on `window.WebappUtils` (e.g. `modals.openModalById` for published host modals) and `window.PostUtils`. Don't use `window.Components` or `window.ProductApi`; they change without notice.
 - Don't add react-bootstrap, MUI, Emotion or Sass.
 

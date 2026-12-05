@@ -24,7 +24,7 @@ make mock                                      # regenerate mocks after changing
 
 - `plugin.json` is the source of truth for ID, version, and settings. `make apply` generates `server/manifest.go` and `webapp/src/manifest.ts` from it; both are gitignored, so never edit them. A fresh checkout doesn't compile until `make apply` runs. Never edit `dist/`, `server/dist/` or `webapp/dist/`.
 - Project-specific make targets go in `build/custom.mk`.
-- `min_server_version` is 11.7.0, the oldest supported ESR. Don't use plugin API methods, host webapp exports or React 19 APIs newer than that without bumping it. CI runs the integration tests against that server version.
+- `min_server_version` is 9.11.1 in this fork (upstream targets 11.7.0). 9.11 ships React 17.0.2, `react-redux` 7 and `redux` 4, so don't use React 18+ APIs (`useId`, `useSyncExternalStore`, ...) or host plugin APIs added after 9.11 (for example `registerChannelHeaderIcon`, added in 11.5) in code that must run on the host. CI runs the integration tests against the `min_server_version` image.
 
 ## Rules that apply everywhere
 
