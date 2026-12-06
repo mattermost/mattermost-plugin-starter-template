@@ -13,19 +13,16 @@ export default class Plugin {
     public async initialize(registry: PluginRegistry) {
         registry.registerPostDropdownMenuAction({
             text: 'Create GitLab Issue',
-            action: () => {
-                // Temporarily cannot directly get postId; subsequent logic needs to be adjusted
-                console.log('clicked');
-            },
-            filter: () => true
+            // TODO: implement the GitLab issue action once the post context is available.
+            action: () => undefined,
+            filter: () => true,
         });
 
         registry.registerPostDropdownMenuAction({
             text: 'Create ADR',
-            action: () => {
-                console.log('Create ADR');
-            },
-            filter: () => true
+            // TODO: implement the ADR action.
+            action: () => undefined,
+            filter: () => true,
         });
     }
 }
