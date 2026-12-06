@@ -1,5 +1,5 @@
 server/manifest.go linguist-generated=true
 webapp/src/manifest.js linguist-generated=true
 
-# Keep shell scripts runnable on Windows checkouts (core.autocrlf=true).
-*.sh text eol=lf
+# Keep the Windows build script on CRLF.
+*.cmd text eol=crlf
