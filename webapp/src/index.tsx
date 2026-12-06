@@ -13,6 +13,7 @@ export default class Plugin {
     public async initialize(registry: PluginRegistry) {
         registry.registerPostDropdownMenuAction({
             text: 'Create GitLab Issue',
+
             // TODO: implement the GitLab issue action once the post context is available.
             action: () => undefined,
             filter: () => true,
@@ -20,6 +21,7 @@ export default class Plugin {
 
         registry.registerPostDropdownMenuAction({
             text: 'Create ADR',
+
             // TODO: implement the ADR action.
             action: () => undefined,
             filter: () => true,
