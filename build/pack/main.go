@@ -129,7 +129,8 @@ func pack(pluginDir, outputPath string) (err error) {
 			header.Mode = 0o644
 		}
 
-		if err := tw.WriteHeader(header); err != nil {
+		err = tw.WriteHeader(header)
+		if err != nil {
 			return err
 		}
 
