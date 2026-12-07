@@ -31,6 +31,8 @@ if defined BUILD_TAG set "LDFLAGS=%LDFLAGS% -X main.BuildTagLatest=%BUILD_TAG%"
 if not exist build\bin mkdir build\bin
 "%GO_BIN%" build -ldflags "%LDFLAGS%" -o build\bin\manifest.exe .\build\manifest
 if errorlevel 1 exit /b 1
+"%GO_BIN%" build -o build\bin\pack.exe .\build\pack
+if errorlevel 1 exit /b 1
 
 rem ---------------------------------------------------------------
 rem Generate manifests and read id/version
@@ -106,7 +108,7 @@ mkdir "dist\%PLUGIN_ID%\webapp"
 xcopy /E /I /Y "webapp\dist" "dist\%PLUGIN_ID%\webapp\dist" >nul
 
 set "ARCHIVE=dist\%PLUGIN_ID%-%VERSION%.tar.gz"
-tar -czf "%ARCHIVE%" -C dist "%PLUGIN_ID%"
+build\bin\pack.exe "dist\%PLUGIN_ID%" "%ARCHIVE%"
 if errorlevel 1 exit /b 1
 
 rem ---------------------------------------------------------------
@@ -115,6 +117,15 @@ rem ---------------------------------------------------------------
 tar -tzf "%ARCHIVE%" | findstr /C:"/server/dist/plugin-linux-amd64" >nul
 if errorlevel 1 (
     echo error: %ARCHIVE% is missing server/dist/plugin-linux-amd64
+    exit /b 1
+)
+
+rem Windows tar stores regular files as 0666, so verify the binary is executable
+rem in the archive. Mattermost extracts with the header mode; without this the
+rem plugin fails at fork/exec with "permission denied".
+tar -tvzf "%ARCHIVE%" | findstr /C:"-rwxr-xr-x" | findstr /C:"/server/dist/plugin-linux-amd64" >nul
+if errorlevel 1 (
+    echo error: %ARCHIVE% does not mark server/dist/plugin-linux-amd64 as executable
     exit /b 1
 )
 
