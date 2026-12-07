@@ -1,9 +1,9 @@
 {
     "id": "com.sokan.gitlab-action",
-    "name": "Plugin Starter Template",
-    "description": "This plugin serves as a starting point for writing a Mattermost plugin.",
-    "homepage_url": "https://github.com/mattermost/mattermost-plugin-starter-template",
-    "support_url": "https://github.com/mattermost/mattermost-plugin-starter-template/issues",
+    "name": "GitLab Action",
+    "description": "A Mattermost plugin for GitLab actions.",
+    "homepage_url": "https://github.com/ElahehMohammadi/mattermost-plugin-starter-template",
+    "support_url": "https://github.com/ElahehMohammadi/mattermost-plugin-starter-template/issues",
     "icon_path": "assets/starter-template-icon.svg",
     "min_server_version": "9.11.1",
     "server": {

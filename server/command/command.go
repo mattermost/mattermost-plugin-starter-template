@@ -9,7 +9,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/pluginapi"
 	"github.com/pkg/errors"
 
-	"github.com/mattermost/mattermost-plugin-starter-template/server/channelstatus"
+	"github.com/ElahehMohammadi/mattermost-plugin-starter-template/server/channelstatus"
 )
 
 type Command interface {
@@ -103,3 +103,4 @@ func ephemeral(text string) *model.CommandResponse {
 		Text:         text,
 	}
 }
+

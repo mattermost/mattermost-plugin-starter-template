@@ -11,10 +11,10 @@ import (
 	"github.com/mattermost/mattermost/server/public/pluginapi/cluster"
 	"github.com/pkg/errors"
 
-	"github.com/mattermost/mattermost-plugin-starter-template/server/api"
-	"github.com/mattermost/mattermost-plugin-starter-template/server/channelstatus"
-	"github.com/mattermost/mattermost-plugin-starter-template/server/command"
-	"github.com/mattermost/mattermost-plugin-starter-template/server/store/kvstore"
+	"github.com/ElahehMohammadi/mattermost-plugin-starter-template/server/api"
+	"github.com/ElahehMohammadi/mattermost-plugin-starter-template/server/channelstatus"
+	"github.com/ElahehMohammadi/mattermost-plugin-starter-template/server/command"
+	"github.com/ElahehMohammadi/mattermost-plugin-starter-template/server/store/kvstore"
 )
 
 // Plugin implements the interface expected by the Mattermost server to communicate between the server and plugin processes.
@@ -101,3 +101,4 @@ func (p *Plugin) ExecuteCommand(c *plugin.Context, args *model.CommandArgs) (*mo
 }
 
 // See https://developers.mattermost.com/extend/plugins/server/reference/
+

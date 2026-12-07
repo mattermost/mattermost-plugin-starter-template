@@ -61,4 +61,5 @@ formatters:
           replacement: any
     goimports:
       local-prefixes:
-        - github.com/mattermost/mattermost-plugin-starter-template
+        - github.com/ElahehMohammadi/mattermost-plugin-starter-template
+

@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	"github.com/mattermost/mattermost-plugin-starter-template/server/channelstatus"
-	"github.com/mattermost/mattermost-plugin-starter-template/server/store/kvstore/mocks"
+	"github.com/ElahehMohammadi/mattermost-plugin-starter-template/server/channelstatus"
+	"github.com/ElahehMohammadi/mattermost-plugin-starter-template/server/store/kvstore/mocks"
 )
 
 // The command's behavior is covered against a real server in TestChannelStatusEndpoint.
@@ -30,3 +30,4 @@ func TestNewCommandHandler(t *testing.T) {
 		assert.ErrorContains(t, err, "failed to register /channelstatus command")
 	})
 }
+

@@ -8,7 +8,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/pluginapi"
 	"github.com/pkg/errors"
 
-	"github.com/mattermost/mattermost-plugin-starter-template/server/store/kvstore"
+	"github.com/ElahehMohammadi/mattermost-plugin-starter-template/server/store/kvstore"
 )
 
 const (
@@ -127,3 +127,4 @@ func (s *Service) checkCanEdit(userID, channelID string) error {
 	}
 	return nil
 }
+

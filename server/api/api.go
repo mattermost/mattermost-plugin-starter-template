@@ -16,7 +16,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/pluginapi/experimental/bot/logger"
 
-	"github.com/mattermost/mattermost-plugin-starter-template/server/channelstatus"
+	"github.com/ElahehMohammadi/mattermost-plugin-starter-template/server/channelstatus"
 )
 
 // Handler routes the requests the server forwards to the plugin's ServeHTTP hook.
@@ -304,3 +304,4 @@ func writeJSON(w http.ResponseWriter, r *http.Request, status int, body any) {
 		requestLogger(r).WithError(err).Warnf("Failed to write response")
 	}
 }
+

@@ -18,8 +18,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/mattermost/mattermost-plugin-starter-template/server/channelstatus"
-	"github.com/mattermost/mattermost-plugin-starter-template/server/store/kvstore/mocks"
+	"github.com/ElahehMohammadi/mattermost-plugin-starter-template/server/channelstatus"
+	"github.com/ElahehMohammadi/mattermost-plugin-starter-template/server/store/kvstore/mocks"
 )
 
 type logEntry struct {
@@ -395,3 +395,4 @@ func TestChannelStatusEndpoint(t *testing.T) {
 	_, body = channelStatus(th.Client, http.MethodGet, th.Channel.Id, "")
 	assert.JSONEq(t, `{"status": "on-track"}`, body)
 }
+
