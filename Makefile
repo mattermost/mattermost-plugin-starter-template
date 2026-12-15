@@ -1,5 +1,5 @@
 GO ?= $(shell command -v go 2> /dev/null)
-NPM ?= $(shell command -v npm 2> /dev/null)
+NPM ?= npm
 CURL ?= $(shell command -v curl 2> /dev/null)
 MM_DEBUG ?=
 GOPATH ?= $(shell go env GOPATH)
@@ -25,6 +25,8 @@ default: all
 
 # Verify environment, and define PLUGIN_ID, PLUGIN_VERSION, HAS_SERVER and HAS_WEBAPP as needed.
 include build/setup.mk
+
+WITH_NODE := bash build/with-node.sh
 
 BUNDLE_NAME ?= $(PLUGIN_ID)-$(PLUGIN_VERSION).tar.gz
 
@@ -132,8 +134,8 @@ check-style: manifest-check apply webapp/node_modules install-go-tools
 	@echo Checking for style guide compliance
 
 ifneq ($(HAS_WEBAPP),)
-	cd webapp && npm run lint
-	cd webapp && npm run check-types
+	$(WITH_NODE) webapp $(NPM) run lint
+	$(WITH_NODE) webapp $(NPM) run check-types
 endif
 
 # It's highly recommended to run go-vet first
@@ -167,9 +169,9 @@ endif
 endif
 
 ## Ensures NPM dependencies are installed without having to run this all the time.
-webapp/node_modules: $(wildcard webapp/package.json)
+webapp/node_modules: $(wildcard webapp/package.json) .nvmrc
 ifneq ($(HAS_WEBAPP),)
-	cd webapp && $(NPM) install
+	$(WITH_NODE) webapp $(NPM) install
 	touch $@
 endif
 
@@ -178,9 +180,9 @@ endif
 webapp: webapp/node_modules
 ifneq ($(HAS_WEBAPP),)
 ifeq ($(MM_DEBUG),)
-	cd webapp && $(NPM) run build;
+	$(WITH_NODE) webapp $(NPM) run build
 else
-	cd webapp && $(NPM) run debug;
+	$(WITH_NODE) webapp $(NPM) run debug
 endif
 endif
 
@@ -230,9 +232,9 @@ deploy: dist
 .PHONY: watch
 watch: apply server bundle
 ifeq ($(MM_DEBUG),)
-	cd webapp && $(NPM) run build:watch
+	$(WITH_NODE) webapp $(NPM) run build:watch
 else
-	cd webapp && $(NPM) run debug:watch
+	$(WITH_NODE) webapp $(NPM) run debug:watch
 endif
 
 ## Installs a previous built plugin with updated webpack assets to a server.
@@ -280,30 +282,34 @@ detach: setup-attach
 		kill -9 $$DELVE_PID ; \
 	fi
 
+.PHONY: test-build
+test-build:
+	bash build/with-node_test.sh
+
 ## Runs any lints and unit tests defined for the server and webapp, if they exist.
 ## The bundle is built first because integration tests deploy it to a Mattermost
 ## container. That image is published for linux/amd64 only — an arm64 host runs it
 ## emulated — so that is the single binary the server will ever look for.
 .PHONY: test
-test: install-go-tools
+test: test-build install-go-tools
 	$(MAKE) dist MM_SERVICESETTINGS_ENABLEDEVELOPER=true DEFAULT_GOOS=linux DEFAULT_GOARCH=amd64
 ifneq ($(HAS_SERVER),)
 	$(GOBIN)/gotestsum -- -v ./...
 endif
 ifneq ($(HAS_WEBAPP),)
-	cd webapp && $(NPM) run test;
+	$(WITH_NODE) webapp $(NPM) run test
 endif
 
 ## Runs any lints and unit tests defined for the server and webapp, if they exist, optimized
 ## for a CI environment.
 .PHONY: test-ci
-test-ci: install-go-tools
+test-ci: test-build install-go-tools
 	$(MAKE) dist MM_SERVICESETTINGS_ENABLEDEVELOPER=true DEFAULT_GOOS=linux DEFAULT_GOARCH=amd64
 ifneq ($(HAS_SERVER),)
 	$(GOBIN)/gotestsum --format standard-verbose --junitfile report.xml -- ./...
 endif
 ifneq ($(HAS_WEBAPP),)
-	cd webapp && $(NPM) run test;
+	$(WITH_NODE) webapp $(NPM) run test
 endif
 
 ## Creates a coverage report for the server code.
@@ -321,7 +327,9 @@ ifneq ($(HAS_WEBAPP),)
 ifeq ($(HAS_MM_UTILITIES),)
 	@echo "You must clone github.com/mattermost/mattermost-utilities repo in .. to use this command"
 else
-	cd $(MM_UTILITIES_DIR) && npm install && npm run babel && node mmjstool/build/index.js i18n extract-webapp --webapp-dir $(PWD)/webapp
+	$(WITH_NODE) "$(MM_UTILITIES_DIR)" $(NPM) install
+	$(WITH_NODE) "$(MM_UTILITIES_DIR)" $(NPM) run babel
+	$(WITH_NODE) "$(MM_UTILITIES_DIR)" node mmjstool/build/index.js i18n extract-webapp --webapp-dir "$(CURDIR)/webapp"
 endif
 endif
 
