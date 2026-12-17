@@ -9,7 +9,7 @@ To learn more about plugins, see [our plugin documentation](https://developers.m
 
 This template targets Mattermost Server 11.7 or later (`min_server_version` in `plugin.json`), the oldest supported ESR. The webapp builds against the React 18 that 11.7 ships and runs unchanged on React 19 in 12.0. It requires the Go version in `go.mod` and the Node.js version in `.nvmrc`.
 
-Make uses the Node.js version in `.nvmrc` for its Node.js and npm commands. If that version is already on `PATH`, Make uses it directly. Otherwise, Make uses [nvm](https://github.com/nvm-sh/nvm) when it finds `nvm.sh` in `$NVM_DIR` (by default `~/.nvm`, or `$XDG_CONFIG_HOME/nvm` if set). Run `nvm install` from the plugin root to install the pinned version; Make switches versions for the command without changing your shell. Without nvm, Make accepts the active Node.js if its major version matches `.nvmrc` and reports an error if Node.js is missing or the major version differs.
+Make puts the Node.js version in `.nvmrc` on `PATH` for every recipe. It uses the exact pinned version when [nvm](https://github.com/nvm-sh/nvm) has it installed, looking for `nvm.sh` in `$NVM_DIR` (by default `~/.nvm`, or `$XDG_CONFIG_HOME/nvm` if set). Otherwise, Make accepts the active Node.js when its major version matches `.nvmrc`; a missing Node.js or a different major version fails with an error. Run `nvm install` from the plugin root to install the pinned version.
 
 ## Getting Started
 Use GitHub's template feature to make a copy of this repository by clicking the "Use this template" button.

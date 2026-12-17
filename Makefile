@@ -26,7 +26,36 @@ default: all
 # Verify environment, and define PLUGIN_ID, PLUGIN_VERSION, HAS_SERVER and HAS_WEBAPP as needed.
 include build/setup.mk
 
-WITH_NODE := bash build/with-node.sh
+ifneq ($(HAS_WEBAPP),)
+ifneq ($(wildcard .nvmrc),)
+NODE_REQUIRED := $(shell tr -d 'v\r\n' < .nvmrc)
+NODE_REQUIRED_MAJOR := $(firstword $(subst ., ,$(NODE_REQUIRED)))
+NODE_ACTIVE := $(shell node --version 2>/dev/null | sed 's/^v//')
+NODE_ACTIVE_MAJOR := $(firstword $(subst ., ,$(NODE_ACTIVE)))
+# Prefer the exact .nvmrc version installed through nvm. Fall back to the active Node.js when its major version matches.
+NODE_BIN := $(shell bash -c '\
+	nvm_dir="$${NVM_DIR:-}"; \
+	if [ -z "$$nvm_dir" ]; then \
+		if [ -s "$${XDG_CONFIG_HOME:-/dev/null}/nvm/nvm.sh" ]; then \
+			nvm_dir="$$XDG_CONFIG_HOME/nvm"; \
+		else \
+			nvm_dir="$$HOME/.nvm"; \
+		fi; \
+	fi; \
+	if [ -s "$$nvm_dir/nvm.sh" ]; then \
+		. "$$nvm_dir/nvm.sh" --no-use 2>/dev/null; \
+		v=$$(nvm which "$(NODE_REQUIRED)" 2>/dev/null) && dirname "$$v"; \
+	fi')
+ifneq ($(NODE_BIN),)
+export PATH := $(NODE_BIN):$(PATH)
+endif
+ifeq ($(NODE_BIN),)
+ifneq ($(NODE_ACTIVE_MAJOR),$(NODE_REQUIRED_MAJOR))
+$(error .nvmrc requires Node.js $(NODE_REQUIRED); active Node.js is $(if $(NODE_ACTIVE),$(NODE_ACTIVE),not found). Install a Node.js $(NODE_REQUIRED_MAJOR).x release or run 'nvm install')
+endif
+endif
+endif
+endif
 
 BUNDLE_NAME ?= $(PLUGIN_ID)-$(PLUGIN_VERSION).tar.gz
 
@@ -134,8 +163,8 @@ check-style: manifest-check apply webapp/node_modules install-go-tools
 	@echo Checking for style guide compliance
 
 ifneq ($(HAS_WEBAPP),)
-	$(WITH_NODE) webapp $(NPM) run lint
-	$(WITH_NODE) webapp $(NPM) run check-types
+	cd webapp && npm run lint
+	cd webapp && npm run check-types
 endif
 
 # It's highly recommended to run go-vet first
@@ -169,9 +198,9 @@ endif
 endif
 
 ## Ensures NPM dependencies are installed without having to run this all the time.
-webapp/node_modules: $(wildcard webapp/package.json) .nvmrc
+webapp/node_modules: $(wildcard webapp/package.json) $(wildcard .nvmrc)
 ifneq ($(HAS_WEBAPP),)
-	$(WITH_NODE) webapp $(NPM) install
+	cd webapp && $(NPM) install
 	touch $@
 endif
 
@@ -180,9 +209,9 @@ endif
 webapp: webapp/node_modules
 ifneq ($(HAS_WEBAPP),)
 ifeq ($(MM_DEBUG),)
-	$(WITH_NODE) webapp $(NPM) run build
+	cd webapp && $(NPM) run build;
 else
-	$(WITH_NODE) webapp $(NPM) run debug
+	cd webapp && $(NPM) run debug;
 endif
 endif
 
@@ -232,9 +261,9 @@ deploy: dist
 .PHONY: watch
 watch: apply server bundle
 ifeq ($(MM_DEBUG),)
-	$(WITH_NODE) webapp $(NPM) run build:watch
+	cd webapp && $(NPM) run build:watch
 else
-	$(WITH_NODE) webapp $(NPM) run debug:watch
+	cd webapp && $(NPM) run debug:watch
 endif
 
 ## Installs a previous built plugin with updated webpack assets to a server.
@@ -282,34 +311,30 @@ detach: setup-attach
 		kill -9 $$DELVE_PID ; \
 	fi
 
-.PHONY: test-build
-test-build:
-	bash build/with-node_test.sh
-
 ## Runs any lints and unit tests defined for the server and webapp, if they exist.
 ## The bundle is built first because integration tests deploy it to a Mattermost
 ## container. That image is published for linux/amd64 only — an arm64 host runs it
 ## emulated — so that is the single binary the server will ever look for.
 .PHONY: test
-test: test-build install-go-tools
+test: install-go-tools
 	$(MAKE) dist MM_SERVICESETTINGS_ENABLEDEVELOPER=true DEFAULT_GOOS=linux DEFAULT_GOARCH=amd64
 ifneq ($(HAS_SERVER),)
 	$(GOBIN)/gotestsum -- -v ./...
 endif
 ifneq ($(HAS_WEBAPP),)
-	$(WITH_NODE) webapp $(NPM) run test
+	cd webapp && $(NPM) run test;
 endif
 
 ## Runs any lints and unit tests defined for the server and webapp, if they exist, optimized
 ## for a CI environment.
 .PHONY: test-ci
-test-ci: test-build install-go-tools
+test-ci: install-go-tools
 	$(MAKE) dist MM_SERVICESETTINGS_ENABLEDEVELOPER=true DEFAULT_GOOS=linux DEFAULT_GOARCH=amd64
 ifneq ($(HAS_SERVER),)
 	$(GOBIN)/gotestsum --format standard-verbose --junitfile report.xml -- ./...
 endif
 ifneq ($(HAS_WEBAPP),)
-	$(WITH_NODE) webapp $(NPM) run test
+	cd webapp && $(NPM) run test;
 endif
 
 ## Creates a coverage report for the server code.
@@ -327,9 +352,7 @@ ifneq ($(HAS_WEBAPP),)
 ifeq ($(HAS_MM_UTILITIES),)
 	@echo "You must clone github.com/mattermost/mattermost-utilities repo in .. to use this command"
 else
-	$(WITH_NODE) "$(MM_UTILITIES_DIR)" $(NPM) install
-	$(WITH_NODE) "$(MM_UTILITIES_DIR)" $(NPM) run babel
-	$(WITH_NODE) "$(MM_UTILITIES_DIR)" node mmjstool/build/index.js i18n extract-webapp --webapp-dir "$(CURDIR)/webapp"
+	cd $(MM_UTILITIES_DIR) && npm install && npm run babel && node mmjstool/build/index.js i18n extract-webapp --webapp-dir $(PWD)/webapp
 endif
 endif
 
