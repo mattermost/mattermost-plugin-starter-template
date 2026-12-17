@@ -49,13 +49,15 @@ NODE_BIN := $(shell bash -c '\
 ifneq ($(NODE_BIN),)
 export PATH := $(NODE_BIN):$(PATH)
 endif
-ifeq ($(NODE_BIN),)
-ifneq ($(NODE_ACTIVE_MAJOR),$(NODE_REQUIRED_MAJOR))
-$(error .nvmrc requires Node.js $(NODE_REQUIRED); active Node.js is $(if $(NODE_ACTIVE),$(NODE_ACTIVE),not found). Install a Node.js $(NODE_REQUIRED_MAJOR).x release or run 'nvm install')
 endif
 endif
-endif
-endif
+
+.PHONY: check-node
+check-node:
+	@if [ -z "$(NODE_BIN)" ] && [ "$(NODE_ACTIVE_MAJOR)" != "$(NODE_REQUIRED_MAJOR)" ]; then \
+		echo ".nvmrc requires Node.js $(NODE_REQUIRED); active Node.js is $(if $(NODE_ACTIVE),$(NODE_ACTIVE),not found). Install a Node.js $(NODE_REQUIRED_MAJOR).x release or run 'nvm install'" >&2; \
+		exit 1; \
+	fi
 
 BUNDLE_NAME ?= $(PLUGIN_ID)-$(PLUGIN_VERSION).tar.gz
 
@@ -159,7 +161,7 @@ install-go-tools:
 
 ## Runs eslint and golangci-lint
 .PHONY: check-style
-check-style: manifest-check apply webapp/node_modules install-go-tools
+check-style: check-node manifest-check apply webapp/node_modules install-go-tools
 	@echo Checking for style guide compliance
 
 ifneq ($(HAS_WEBAPP),)
@@ -198,7 +200,7 @@ endif
 endif
 
 ## Ensures NPM dependencies are installed without having to run this all the time.
-webapp/node_modules: $(wildcard webapp/package.json) $(wildcard .nvmrc)
+webapp/node_modules: $(wildcard webapp/package.json) $(wildcard .nvmrc) | check-node
 ifneq ($(HAS_WEBAPP),)
 	cd webapp && $(NPM) install
 	touch $@
@@ -206,7 +208,7 @@ endif
 
 ## Builds the webapp, if it exists.
 .PHONY: webapp
-webapp: webapp/node_modules
+webapp: check-node webapp/node_modules
 ifneq ($(HAS_WEBAPP),)
 ifeq ($(MM_DEBUG),)
 	cd webapp && $(NPM) run build;
@@ -259,7 +261,7 @@ deploy: dist
 
 ## Builds and installs the plugin to a server, updating the webapp automatically when changed.
 .PHONY: watch
-watch: apply server bundle
+watch: check-node apply server bundle
 ifeq ($(MM_DEBUG),)
 	cd webapp && $(NPM) run build:watch
 else
@@ -316,7 +318,7 @@ detach: setup-attach
 ## container. That image is published for linux/amd64 only — an arm64 host runs it
 ## emulated — so that is the single binary the server will ever look for.
 .PHONY: test
-test: install-go-tools
+test: check-node install-go-tools
 	$(MAKE) dist MM_SERVICESETTINGS_ENABLEDEVELOPER=true DEFAULT_GOOS=linux DEFAULT_GOARCH=amd64
 ifneq ($(HAS_SERVER),)
 	$(GOBIN)/gotestsum -- -v ./...
@@ -328,7 +330,7 @@ endif
 ## Runs any lints and unit tests defined for the server and webapp, if they exist, optimized
 ## for a CI environment.
 .PHONY: test-ci
-test-ci: install-go-tools
+test-ci: check-node install-go-tools
 	$(MAKE) dist MM_SERVICESETTINGS_ENABLEDEVELOPER=true DEFAULT_GOOS=linux DEFAULT_GOARCH=amd64
 ifneq ($(HAS_SERVER),)
 	$(GOBIN)/gotestsum --format standard-verbose --junitfile report.xml -- ./...
@@ -347,7 +349,7 @@ endif
 
 ## Extract strings for translation from the source code.
 .PHONY: i18n-extract
-i18n-extract:
+i18n-extract: check-node
 ifneq ($(HAS_WEBAPP),)
 ifeq ($(HAS_MM_UTILITIES),)
 	@echo "You must clone github.com/mattermost/mattermost-utilities repo in .. to use this command"
