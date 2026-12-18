@@ -1,5 +1,5 @@
 GO ?= $(shell command -v go 2> /dev/null)
-NPM ?= $(shell command -v npm 2> /dev/null)
+NPM ?= npm
 CURL ?= $(shell command -v curl 2> /dev/null)
 MM_DEBUG ?=
 GOPATH ?= $(shell go env GOPATH)
@@ -25,6 +25,44 @@ default: all
 
 # Verify environment, and define PLUGIN_ID, PLUGIN_VERSION, HAS_SERVER and HAS_WEBAPP as needed.
 include build/setup.mk
+
+ifneq ($(HAS_WEBAPP),)
+ifneq ($(wildcard .nvmrc),)
+NODE_REQUIRED := $(patsubst v%,%,$(shell tr -d '\r\n' < .nvmrc))
+NODE_REQUIRED_MAJOR := $(firstword $(subst ., ,$(NODE_REQUIRED)))
+# Prefer the exact .nvmrc version installed through nvm. Fall back to the active Node.js when its major version matches.
+NODE_BIN := $(shell bash -c '\
+	nvm_dir="$${NVM_DIR:-}"; \
+	if [ -z "$$nvm_dir" ]; then \
+		if [ -s "$${XDG_CONFIG_HOME:-/dev/null}/nvm/nvm.sh" ]; then \
+			nvm_dir="$$XDG_CONFIG_HOME/nvm"; \
+		else \
+			nvm_dir="$$HOME/.nvm"; \
+		fi; \
+	fi; \
+	if [ -s "$$nvm_dir/nvm.sh" ]; then \
+		. "$$nvm_dir/nvm.sh" --no-use 2>/dev/null; \
+		v=$$(nvm which "$(NODE_REQUIRED)" 2>/dev/null) && dirname "$$v"; \
+	elif [ -x "$$nvm_dir/versions/node/v$(NODE_REQUIRED)/bin/node" ]; then \
+		echo "$$nvm_dir/versions/node/v$(NODE_REQUIRED)/bin"; \
+	fi')
+ifneq ($(NODE_BIN),)
+override PATH := $(NODE_BIN):$(PATH)
+export PATH
+endif
+endif
+endif
+
+.PHONY: check-node
+check-node:
+	@if [ -n "$(NODE_REQUIRED)" ] && [ -z "$(NODE_BIN)" ]; then \
+		active=$$(node --version 2>/dev/null | sed 's/^v//'); \
+		active_major=$$(printf '%s' "$$active" | cut -d. -f1); \
+		if [ "$$active_major" != "$(NODE_REQUIRED_MAJOR)" ]; then \
+			echo ".nvmrc requires Node.js $(NODE_REQUIRED); active Node.js is $${active:-not found}. Install a Node.js $(NODE_REQUIRED_MAJOR).x release or run 'nvm install'" >&2; \
+			exit 1; \
+		fi; \
+	fi
 
 BUNDLE_NAME ?= $(PLUGIN_ID)-$(PLUGIN_VERSION).tar.gz
 
@@ -128,7 +166,7 @@ install-go-tools:
 
 ## Runs eslint and golangci-lint
 .PHONY: check-style
-check-style: manifest-check apply webapp/node_modules install-go-tools
+check-style: check-node manifest-check apply webapp/node_modules install-go-tools
 	@echo Checking for style guide compliance
 
 ifneq ($(HAS_WEBAPP),)
@@ -167,7 +205,7 @@ endif
 endif
 
 ## Ensures NPM dependencies are installed without having to run this all the time.
-webapp/node_modules: $(wildcard webapp/package.json)
+webapp/node_modules: $(wildcard webapp/package.json) $(wildcard .nvmrc) | check-node
 ifneq ($(HAS_WEBAPP),)
 	cd webapp && $(NPM) install
 	touch $@
@@ -175,7 +213,7 @@ endif
 
 ## Builds the webapp, if it exists.
 .PHONY: webapp
-webapp: webapp/node_modules
+webapp: check-node webapp/node_modules
 ifneq ($(HAS_WEBAPP),)
 ifeq ($(MM_DEBUG),)
 	cd webapp && $(NPM) run build;
@@ -228,7 +266,7 @@ deploy: dist
 
 ## Builds and installs the plugin to a server, updating the webapp automatically when changed.
 .PHONY: watch
-watch: apply server bundle
+watch: check-node apply server bundle
 ifeq ($(MM_DEBUG),)
 	cd webapp && $(NPM) run build:watch
 else
@@ -285,7 +323,7 @@ detach: setup-attach
 ## container. That image is published for linux/amd64 only — an arm64 host runs it
 ## emulated — so that is the single binary the server will ever look for.
 .PHONY: test
-test: install-go-tools
+test: check-node install-go-tools
 	$(MAKE) dist MM_SERVICESETTINGS_ENABLEDEVELOPER=true DEFAULT_GOOS=linux DEFAULT_GOARCH=amd64
 ifneq ($(HAS_SERVER),)
 	$(GOBIN)/gotestsum -- -v ./...
@@ -297,7 +335,7 @@ endif
 ## Runs any lints and unit tests defined for the server and webapp, if they exist, optimized
 ## for a CI environment.
 .PHONY: test-ci
-test-ci: install-go-tools
+test-ci: check-node install-go-tools
 	$(MAKE) dist MM_SERVICESETTINGS_ENABLEDEVELOPER=true DEFAULT_GOOS=linux DEFAULT_GOARCH=amd64
 ifneq ($(HAS_SERVER),)
 	$(GOBIN)/gotestsum --format standard-verbose --junitfile report.xml -- ./...
@@ -316,7 +354,7 @@ endif
 
 ## Extract strings for translation from the source code.
 .PHONY: i18n-extract
-i18n-extract:
+i18n-extract: check-node
 ifneq ($(HAS_WEBAPP),)
 ifeq ($(HAS_MM_UTILITIES),)
 	@echo "You must clone github.com/mattermost/mattermost-utilities repo in .. to use this command"
