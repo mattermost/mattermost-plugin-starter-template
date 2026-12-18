@@ -28,7 +28,7 @@ include build/setup.mk
 
 ifneq ($(HAS_WEBAPP),)
 ifneq ($(wildcard .nvmrc),)
-NODE_REQUIRED := $(shell tr -d 'v\r\n' < .nvmrc)
+NODE_REQUIRED := $(patsubst v%,%,$(shell tr -d '\r\n' < .nvmrc))
 NODE_REQUIRED_MAJOR := $(firstword $(subst ., ,$(NODE_REQUIRED)))
 NODE_ACTIVE := $(shell node --version 2>/dev/null | sed 's/^v//')
 NODE_ACTIVE_MAJOR := $(firstword $(subst ., ,$(NODE_ACTIVE)))
@@ -45,6 +45,8 @@ NODE_BIN := $(shell bash -c '\
 	if [ -s "$$nvm_dir/nvm.sh" ]; then \
 		. "$$nvm_dir/nvm.sh" --no-use 2>/dev/null; \
 		v=$$(nvm which "$(NODE_REQUIRED)" 2>/dev/null) && dirname "$$v"; \
+	elif [ -x "$$nvm_dir/versions/node/v$(NODE_REQUIRED)/bin/node" ]; then \
+		echo "$$nvm_dir/versions/node/v$(NODE_REQUIRED)/bin"; \
 	fi')
 ifneq ($(NODE_BIN),)
 export PATH := $(NODE_BIN):$(PATH)
