@@ -49,7 +49,7 @@ NODE_BIN := $(shell bash -c '\
 		echo "$$nvm_dir/versions/node/v$(NODE_REQUIRED)/bin"; \
 	fi')
 ifneq ($(NODE_BIN),)
-export PATH := $(NODE_BIN):$(PATH)
+override export PATH := $(NODE_BIN):$(PATH)
 endif
 endif
 endif
