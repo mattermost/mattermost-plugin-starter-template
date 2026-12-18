@@ -30,8 +30,6 @@ ifneq ($(HAS_WEBAPP),)
 ifneq ($(wildcard .nvmrc),)
 NODE_REQUIRED := $(patsubst v%,%,$(shell tr -d '\r\n' < .nvmrc))
 NODE_REQUIRED_MAJOR := $(firstword $(subst ., ,$(NODE_REQUIRED)))
-NODE_ACTIVE := $(shell node --version 2>/dev/null | sed 's/^v//')
-NODE_ACTIVE_MAJOR := $(firstword $(subst ., ,$(NODE_ACTIVE)))
 # Prefer the exact .nvmrc version installed through nvm. Fall back to the active Node.js when its major version matches.
 NODE_BIN := $(shell bash -c '\
 	nvm_dir="$${NVM_DIR:-}"; \
@@ -57,9 +55,13 @@ endif
 
 .PHONY: check-node
 check-node:
-	@if [ -z "$(NODE_BIN)" ] && [ "$(NODE_ACTIVE_MAJOR)" != "$(NODE_REQUIRED_MAJOR)" ]; then \
-		echo ".nvmrc requires Node.js $(NODE_REQUIRED); active Node.js is $(if $(NODE_ACTIVE),$(NODE_ACTIVE),not found). Install a Node.js $(NODE_REQUIRED_MAJOR).x release or run 'nvm install'" >&2; \
-		exit 1; \
+	@if [ -n "$(NODE_REQUIRED)" ] && [ -z "$(NODE_BIN)" ]; then \
+		active=$$(node --version 2>/dev/null | sed 's/^v//'); \
+		active_major=$$(printf '%s' "$$active" | cut -d. -f1); \
+		if [ "$$active_major" != "$(NODE_REQUIRED_MAJOR)" ]; then \
+			echo ".nvmrc requires Node.js $(NODE_REQUIRED); active Node.js is $${active:-not found}. Install a Node.js $(NODE_REQUIRED_MAJOR).x release or run 'nvm install'" >&2; \
+			exit 1; \
+		fi; \
 	fi
 
 BUNDLE_NAME ?= $(PLUGIN_ID)-$(PLUGIN_VERSION).tar.gz
