@@ -47,13 +47,13 @@
     "redux": "5.0.1",
     "style-loader": "4.0.0",
     "typescript": "5.6.3",
-    "webpack": "5.113.0",
+    "webpack": "5.114.5",
     "webpack-cli": "7.3.3"
   },
   "dependencies": {
     "@mattermost/compass-icons": "0.1.67",
     "@mattermost/compass-ui": "0.1.0-alpha.37",
-    "core-js": "3.51.0",
+    "core-js": "3.52.0",
     "mattermost-redux": "11.9.0",
     "simplebar-react": "3.3.2"
   },
